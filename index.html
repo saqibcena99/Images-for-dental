@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmileWell Dental Care</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --teal: #0aa89a;
+            --teal-hover: #088c80;
+            --dark: #072a48;
+            --gray: #667885;
+            --bg-color: #f8fafc;
+        }
+
+        body, html, #ghl-scroll-wrapper {
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background-color: transparent !important;
+            /* Ensure plenty of scrolling room for the 3D animation */
+            min-height: 400vh;
+            overflow-x: hidden;
+        }
+
+        /* Set base background color on HTML to act as fallback if canvas fails */
+        html {
+            background-color: var(--bg-color) !important;
+        }
+
+        /* Canvas stays fixed in the viewport */
+        #scroll-canvas {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            display: block !important;
+            z-index: -1 !important; /* Send to very back in GHL */
+            pointer-events: none;
+        }
+
+        /* Stuck Header Overlay */
+        .main-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 100;
+            background: rgba(248, 250, 252, 0.85);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 6%;
+            box-sizing: border-box;
+            animation: fadeInDown 1s ease-out;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--teal);
+            font-size: 2.2rem;
+            text-decoration: none;
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+
+        .logo-text strong {
+            color: var(--dark);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo-text span {
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            font-weight: 500;
+            color: var(--gray);
+            margin-top: 3px;
+        }
+
+        nav {
+            display: flex;
+            gap: 2.5rem;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            font-size: 1rem;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--teal);
+        }
+
+        nav a.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 2px;
+            background-color: var(--teal);
+            border-radius: 2px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.85rem 1.8rem;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background-color: var(--teal);
+            color: white;
+            border: 2px solid var(--teal);
+            box-shadow: 0 4px 15px rgba(10, 168, 154, 0.2);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--teal-hover);
+            border-color: var(--teal-hover);
+            box-shadow: 0 6px 20px rgba(10, 168, 154, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--teal);
+            border: 2px solid var(--teal);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--teal);
+            color: white;
+        }
+
+        .btn-block {
+            width: 100%;
+            justify-content: center;
+            margin-top: 1rem;
+            padding: 1rem 1.8rem;
+        }
+
+        /* Scroll Content Wrapper */
+        .content-scroll-container {
+            position: relative;
+            z-index: 10;
+            padding: 0 6%;
+            width: 100%;
+            box-sizing: border-box;
+            pointer-events: none; /* Let empty space pass clicks to canvas if needed */
+        }
+
+        /* Sections spacing & alignment */
+        .hero-section {
+            min-height: 100vh;
+            padding-top: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            pointer-events: auto;
+            margin-bottom: 15vh;
+            animation: fadeInLeft 1s ease-out 0.2s both;
+        }
+
+        h1 {
+            font-size: 4.8rem;
+            line-height: 1.1;
+            font-weight: 700;
+            margin: 0 0 1.5rem 0;
+            letter-spacing: -1px;
+        }
+
+        .text-dark { color: var(--dark); }
+        .text-teal { color: var(--teal); }
+
+        .hero-section > p {
+            color: var(--gray);
+            font-size: 1.15rem;
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+            max-width: 480px;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 1.2rem;
+            margin-bottom: 5rem;
+        }
+
+        .features-bar {
+            display: flex;
+            gap: 2.5rem;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem 3rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+            width: max-content;
+            max-width: 100%;
+            flex-wrap: wrap;
+            animation: fadeInUp 1s ease-out 0.4s both;
+        }
+
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .feature i {
+            color: var(--dark);
+            font-size: 1.6rem;
+        }
+
+        .feature span {
+            font-size: 0.9rem;
+            color: var(--gray);
+            font-weight: 500;
+            line-height: 1.3;
+        }
+
+        /* Signature Section */
+        .signature-section {
+            pointer-events: auto;
+            margin-bottom: 15vh;
+            padding-top: 5rem;
+        }
+
+        .sig-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 4rem;
+            gap: 4rem;
+        }
+
+        .sig-title-area {
+            flex: 1;
+        }
+
+        .sig-title {
+            color: var(--dark);
+            font-size: 3.2rem;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1.15;
+            letter-spacing: -1px;
+        }
+
+        .sig-desc {
+            flex: 1;
+            color: var(--gray);
+            font-size: 1.1rem;
+            line-height: 1.7;
+            margin: 0;
+            max-width: 550px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 1.8rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+        }
+
+        .sig-content {
+            display: flex;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .sig-sidebar {
+            width: 250px;
+        }
+
+        .reviews-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 1rem 1.5rem;
+            border-radius: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            width: max-content;
+        }
+
+        .avatars {
+            display: flex;
+        }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: var(--teal);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            margin-left: -12px;
+            font-size: 0.8rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .avatar:first-child { margin-left: 0; }
+
+        .reviews-text {
+            display: flex;
+            flex-direction: column;
+        }
+        .reviews-text strong {
+            color: var(--dark);
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .reviews-text span {
+            color: var(--gray);
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .reviews-desc {
+            color: var(--gray);
+            font-size: 1rem;
+            line-height: 1.6;
+        }
+
+        .sig-carousel-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .carousel-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .nav-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        .nav-btn.prev {
+            background: var(--dark);
+            color: white;
+        }
+        .nav-btn.prev:hover {
+            background: var(--teal);
+        }
+        .nav-btn.next {
+            background: white;
+            color: var(--dark);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .nav-btn.next:hover {
+            background: var(--teal);
+            color: white;
+        }
+
+        .sig-cards {
+            display: flex;
+            gap: 1.5rem;
+            flex: 1;
+        }
+
+        .sig-card {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2.5rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            min-height: 280px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease;
+            box-sizing: border-box;
+        }
+        .sig-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .sig-card h4 {
+            color: var(--dark);
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+            margin-top: auto;
+            line-height: 1.3;
+        }
+
+        .sig-card .card-icon {
+            font-size: 2.8rem;
+            color: var(--teal);
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .card-arrow {
+            position: absolute;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(10, 168, 154, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--teal);
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        .sig-card:hover .card-arrow {
+            background: var(--teal);
+            color: white;
+        }
+
+        /* General Section Titles */
+        .section-tag {
+            color: var(--teal);
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .section-title {
+            color: var(--dark);
+            font-size: 2.8rem;
+            font-weight: 700;
+            margin-top: 0;
+            margin-bottom: 4rem;
+        }
+
+        .text-center { text-align: center; }
+
+        /* Services Section */
+        .services-section {
+            pointer-events: auto;
+            margin-bottom: 15vh;
+            padding-top: 5rem;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .service-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            padding: 3rem 2rem;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .service-icon {
+            font-size: 2.8rem;
+            color: var(--teal);
+            margin-bottom: 1.5rem;
+        }
+
+        .service-title {
+            color: var(--dark);
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .service-desc {
+            color: var(--gray);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+
+        .learn-more {
+            color: var(--teal);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: gap 0.3s ease;
+        }
+
+        .learn-more:hover {
+            gap: 0.8rem;
+        }
+
+        /* About Section */
+        .about-section {
+            display: flex;
+            gap: 5rem;
+            align-items: center;
+            pointer-events: auto;
+            margin-bottom: 30vh;
+            padding-bottom: 10vh;
+        }
+
+        .about-content {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            padding: 3rem;
+            border-radius: 20px;
+        }
+
+        .about-desc {
+            color: var(--gray);
+            font-size: 1.15rem;
+            line-height: 1.7;
+            margin-bottom: 2.5rem;
+        }
+
+        .check-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 3rem 0;
+        }
+
+        .check-list li {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+            color: var(--dark);
+            font-weight: 500;
+            font-size: 1.05rem;
+        }
+
+        .check-list i {
+            color: var(--teal);
+            font-size: 1.3rem;
+        }
+
+        /* Form Container */
+        .form-container {
+            flex: 1.2;
+            background: rgba(7, 42, 72, 0.95);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 3.5rem;
+            color: white;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+        }
+
+        .form-header {
+            margin-bottom: 2.5rem;
+        }
+
+        .form-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 2rem;
+            margin: 0 0 0.8rem 0;
+            color: white;
+        }
+
+        .form-header h3 i {
+            color: var(--teal);
+        }
+
+        .form-header p {
+            color: rgba(255,255,255,0.7);
+            margin: 0;
+            font-size: 1rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .form-full {
+            grid-column: 1 / -1;
+        }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 1.1rem;
+            border-radius: 10px;
+            color: white;
+            width: 100%;
+            box-sizing: border-box;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--teal);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 0 3px rgba(10, 168, 154, 0.2);
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
+        select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23FFFFFF%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1.2rem top 50%;
+            background-size: 0.65rem auto;
+        }
+
+        select.form-control option {
+            background: var(--dark);
+            color: white;
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .form-footer i {
+            margin-right: 0.4rem;
+        }
+
+        /* Footer */
+        .main-footer {
+            background-color: var(--dark);
+            color: white;
+            padding: 5rem 6% 2rem 6%;
+            border-top-left-radius: 40px;
+            border-top-right-radius: 40px;
+            pointer-events: auto;
+            margin-top: 15vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.5fr;
+            gap: 4rem;
+            margin-bottom: 4rem;
+        }
+
+        .footer-col h4 {
+            color: white;
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            position: relative;
+            padding-bottom: 0.8rem;
+        }
+
+        .footer-col h4::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 40px;
+            height: 3px;
+            background-color: var(--teal);
+            border-radius: 2px;
+        }
+
+        .footer-logo {
+            color: var(--teal) !important;
+            margin-bottom: 1.5rem;
+            display: inline-flex;
+        }
+        
+        .footer-logo .logo-text strong {
+            color: white !important;
+        }
+        .footer-logo .logo-text span {
+            color: rgba(255,255,255,0.6) !important;
+        }
+
+        .footer-desc {
+            color: rgba(255,255,255,0.7);
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+            max-width: 350px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-links a {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .social-links a:hover {
+            background: var(--teal);
+            transform: translateY(-3px);
+        }
+
+        .footer-col ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .footer-col ul li {
+            margin-bottom: 1rem;
+        }
+
+        .footer-col ul li a {
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            transition: color 0.3s;
+            font-size: 0.95rem;
+        }
+
+        .footer-col ul li a:hover {
+            color: var(--teal);
+        }
+
+        .contact-info li {
+            display: flex;
+            gap: 1rem;
+            color: rgba(255,255,255,0.7);
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .contact-info li i {
+            color: var(--teal);
+            font-size: 1.1rem;
+            margin-top: 4px;
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.9rem;
+        }
+
+        .footer-bottom-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .footer-bottom-links a {
+            color: rgba(255,255,255,0.5);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-bottom-links a:hover {
+            color: var(--teal);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sig-content { flex-direction: column; align-items: flex-start; }
+            .sig-carousel-area { width: 100%; }
+            .about-section { flex-direction: column; }
+            .form-grid { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
+            .footer-grid { grid-template-columns: 1fr; }
+            .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
+        }
+    </style>
+</head>
+<body id="ghl-scroll-wrapper">
+    <canvas id="scroll-canvas"></canvas>
+
+    <header class="main-header">
+        <a href="#" class="logo">
+            <i class="fas fa-tooth"></i>
+            <div class="logo-text">
+                <strong>SmileWell</strong>
+                <span>DENTAL CARE</span>
+            </div>
+        </a>
+        <nav>
+            <a href="#" class="active">Home</a>
+            <a href="#">About Us</a>
+            <a href="#">Services</a>
+            <a href="#">Patients</a>
+            <a href="#">Reviews</a>
+            <a href="#">Blog</a>
+            <a href="#">Contact</a>
+        </nav>
+        <a href="#" class="btn btn-primary"><i class="far fa-calendar-alt"></i> Book Appointment</a>
+    </header>
+
+    <div class="content-scroll-container">
+        
+        <!-- Hero Section -->
+        <section class="hero-section">
+            <h1>
+                <span class="text-dark">Healthy Teeth.</span><br>
+                <span class="text-teal">Confident You.</span>
+            </h1>
+            <p>We provide comprehensive dental care with a gentle touch in a comfortable, modern environment.</p>
+            <div class="hero-actions">
+                <a href="#" class="btn btn-primary"><i class="far fa-calendar-alt"></i> Book Appointment</a>
+                <a href="#" class="btn btn-outline"><i class="far fa-play-circle"></i> Watch Video</a>
+            </div>
+
+            <div class="features-bar">
+                <div class="feature">
+                    <i class="fas fa-users"></i>
+                    <span>Experienced<br>Dental Team</span>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Advanced<br>Technology</span>
+                </div>
+                <div class="feature">
+                    <i class="far fa-heart"></i>
+                    <span>Comfortable<br>Environment</span>
+                </div>
+                <div class="feature">
+                    <i class="far fa-star"></i>
+                    <span>5-Star Patient<br>Rated Care</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Signature Services Section -->
+        <section class="signature-section">
+            <div class="sig-header">
+                <div class="sig-title-area">
+                    <h2 class="sig-title">
+                        <span style="font-size: 1.1rem; color: var(--gray); font-weight: 500; vertical-align: middle; margin-right: 15px;">Our Features /</span>
+                        DISCOVER OUR SIGNATURE<br>DENTAL SERVICES
+                    </h2>
+                </div>
+                <p class="sig-desc">Experience modern dental care delivered with comfort, precision, and attention to detail. Our clinic provides a calm, welcoming environment designed to make every visit stress-free.</p>
+            </div>
+
+            <div class="sig-content">
+                <div class="sig-sidebar">
+                    <div class="reviews-box">
+                        <div class="avatars">
+                            <div class="avatar"><i class="fas fa-user"></i></div>
+                            <div class="avatar"><i class="fas fa-user-tie"></i></div>
+                            <div class="avatar"><i class="fas fa-user-nurse"></i></div>
+                        </div>
+                        <div class="reviews-text">
+                            <strong>750+</strong>
+                            <span>Reviews</span>
+                        </div>
+                    </div>
+                    <p class="reviews-desc">Discover delighted patient reviews about their comforting and satisfying dental-care experience.</p>
+                </div>
+
+                <div class="sig-carousel-area">
+                    <div class="carousel-nav">
+                        <button class="nav-btn prev"><i class="fas fa-chevron-left"></i></button>
+                        <button class="nav-btn next"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    
+                    <div class="sig-cards">
+                        <div class="sig-card">
+                            <i class="fas fa-tooth card-icon"></i>
+                            <h4>Teeth<br>Cleaning</h4>
+                            <a href="#" class="card-arrow"><i class="fas fa-chevron-right"></i></a>
+                        </div>
+                        <div class="sig-card">
+                            <i class="fas fa-stethoscope card-icon"></i>
+                            <h4>Dental<br>Checkups</h4>
+                            <a href="#" class="card-arrow"><i class="fas fa-chevron-right"></i></a>
+                        </div>
+                        <div class="sig-card">
+                            <i class="fas fa-gem card-icon"></i>
+                            <h4>Dental<br>Veneers</h4>
+                            <a href="#" class="card-arrow"><i class="fas fa-chevron-right"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Services Section -->
+        <section class="services-section">
+            <div class="text-center">
+                <span class="section-tag">Our Services</span>
+                <h2 class="section-title">Complete Dental Care for You & Your Family</h2>
+            </div>
+            
+            <div class="services-grid">
+                <div class="service-card">
+                    <i class="fas fa-tooth service-icon"></i>
+                    <h3 class="service-title">General Dentistry</h3>
+                    <p class="service-desc">Routine checkups, cleanings and preventive care to keep your smile healthy.</p>
+                    <a href="#" class="learn-more">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="service-card">
+                    <i class="fas fa-wand-magic-sparkles service-icon"></i>
+                    <h3 class="service-title">Cosmetic Dentistry</h3>
+                    <p class="service-desc">Enhance your smile with whitening, veneers and other cosmetic treatments.</p>
+                    <a href="#" class="learn-more">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="service-card">
+                    <i class="fas fa-fill-drip service-icon"></i>
+                    <h3 class="service-title">Restorative Dentistry</h3>
+                    <p class="service-desc">Fillings, crowns, bridges and more to restore your teeth and confidence.</p>
+                    <a href="#" class="learn-more">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="service-card">
+                    <i class="fas fa-teeth-open service-icon"></i>
+                    <h3 class="service-title">Orthodontics</h3>
+                    <p class="service-desc">Braces and clear aligners to straighten your teeth and improve your bite.</p>
+                    <a href="#" class="learn-more">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="service-card">
+                    <i class="fas fa-screw service-icon"></i>
+                    <h3 class="service-title">Dental Implants</h3>
+                    <p class="service-desc">Permanent solutions for missing teeth that look and feel natural.</p>
+                    <a href="#" class="learn-more">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="service-card">
+                    <i class="fas fa-shield-heart service-icon"></i>
+                    <h3 class="service-title">Emergency Care</h3>
+                    <p class="service-desc">We're here when you need us most. Same-day emergency appointments.</p>
+                    <a href="#" class="learn-more">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Us & Form Section -->
+        <section class="about-section">
+            <div class="about-content">
+                <span class="section-tag">About Us</span>
+                <h2 class="section-title" style="margin-bottom: 1.5rem;">Your Smile is Our Passion</h2>
+                <p class="about-desc">At SmileWell Dental Care, we combine advanced technology with a compassionate approach to deliver exceptional dental care for the whole family.</p>
+                
+                <ul class="check-list">
+                    <li><i class="fas fa-check-circle"></i> Experienced & Caring Dentists</li>
+                    <li><i class="fas fa-check-circle"></i> State-of-the-Art Technology</li>
+                    <li><i class="fas fa-check-circle"></i> Personalized Treatment Plans</li>
+                    <li><i class="fas fa-check-circle"></i> Comfort-Focused Care</li>
+                </ul>
+
+                <a href="#" class="btn btn-primary">Learn More About Us</a>
+            </div>
+
+            <div class="form-container">
+                <div class="form-header">
+                    <h3><i class="far fa-calendar-alt"></i> Book Your Appointment</h3>
+                    <p>We'll help you take the first step to a healthier smile.</p>
+                </div>
+                <form>
+                    <div class="form-grid">
+                        <input type="text" class="form-control" placeholder="Full Name">
+                        <input type="tel" class="form-control" placeholder="Phone Number">
+                        <input type="email" class="form-control" placeholder="Email Address">
+                        <input type="date" class="form-control">
+                        <select class="form-control form-full">
+                            <option value="" disabled selected>Select Service</option>
+                            <option value="general">General Dentistry</option>
+                            <option value="cosmetic">Cosmetic Dentistry</option>
+                            <option value="restorative">Restorative Dentistry</option>
+                            <option value="ortho">Orthodontics</option>
+                            <option value="implants">Dental Implants</option>
+                        </select>
+                        <textarea class="form-control form-full" placeholder="Message (Optional)"></textarea>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-block">Book Appointment</button>
+                    <div class="form-footer">
+                        <i class="fas fa-lock"></i> Your information is secure and confidential.
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="main-footer">
+            <div class="footer-grid">
+                <div class="footer-col brand-col">
+                    <a href="#" class="logo footer-logo">
+                        <i class="fas fa-tooth"></i>
+                        <div class="logo-text">
+                            <strong>SmileWell</strong>
+                            <span>DENTAL CARE</span>
+                        </div>
+                    </a>
+                    <p class="footer-desc">Experience modern dental care delivered with comfort, precision, and a compassionate touch. Your confident smile is our top priority.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-col">
+                    <h4>Quick Links</h4>
+                    <ul>
+                        <li><a href="#">About Us</a></li>
+                        <li><a href="#">Our Services</a></li>
+                        <li><a href="#">Patient Reviews</a></li>
+                        <li><a href="#">Dental Blog</a></li>
+                        <li><a href="#">Contact Us</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Our Services</h4>
+                    <ul>
+                        <li><a href="#">General Dentistry</a></li>
+                        <li><a href="#">Cosmetic Dentistry</a></li>
+                        <li><a href="#">Orthodontics</a></li>
+                        <li><a href="#">Dental Implants</a></li>
+                        <li><a href="#">Emergency Care</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Contact Info</h4>
+                    <ul class="contact-info">
+                        <li><i class="fas fa-map-marker-alt"></i> 123 Smile Boulevard, Suite 100, NY 10001</li>
+                        <li><i class="fas fa-phone-alt"></i> (555) 123-4567</li>
+                        <li><i class="fas fa-envelope"></i> hello@smilewell.com</li>
+                        <li><i class="far fa-clock"></i> Mon - Fri: 8:00 AM - 6:00 PM</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 SmileWell Dental Care. All rights reserved.</p>
+                <div class="footer-bottom-links">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+        // --- GHL (GoHighLevel) COMPATIBILITY FIXES ---
+        // 1. Move canvas directly to body to escape GHL wrappers that might clip or hide it
+        const canvas = document.getElementById('scroll-canvas');
+        if (canvas && canvas.parentElement !== document.body) {
+            document.body.insertBefore(canvas, document.body.firstChild);
+        }
+        
+        // 2. Make sure GHL default section backgrounds don't hide the canvas
+        // This targets typical GHL wrappers and makes them transparent
+        setTimeout(() => {
+            document.querySelectorAll('.hl_page-creator--section, .c-section, .c-wrapper').forEach(el => {
+                el.style.setProperty('background-color', 'transparent', 'important');
+                el.style.setProperty('background', 'transparent', 'important');
+            });
+            document.body.style.setProperty('background-color', 'transparent', 'important');
+        }, 500); // slight delay to let GHL render
+        // ----------------------------------------------
+
+
+        // --- IMPORTANT: IMAGE HOSTING CONFIG FOR GHL ---
+        // GoHighLevel doesn't support bulk folder uploads well for custom code.
+        // You MUST host your "Images" folder on an external host (e.g., AWS S3, a basic web host, or GitHub Pages)
+        // and paste the absolute URL to that folder here. (e.g., "https://your-domain.com/Images/")
+        // If you are just testing locally on your desktop, leave it as "Images/"
+        const BASE_IMAGE_URL = "Images/";
+        // -----------------------------------------------
+
+        const context = canvas.getContext('2d');
+
+        // Set canvas dimensions
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            renderFrame(Math.floor(currentFrame));
+        });
+
+        const frameCount = 300;
+        const getFramePath = index => `${BASE_IMAGE_URL}ezgif-frame-${(index + 1).toString().padStart(3, '0')}.jpg`;
+
+        const images = [];
+        let currentFrame = 0;
+        let targetFrame = 0;
+
+        // Preload images
+        for (let i = 0; i < frameCount; i++) {
+            const img = new Image();
+            img.src = getFramePath(i);
+            if (i === 0) {
+                img.onload = () => {
+                    renderFrame(0);
+                };
+            }
+            images.push(img);
+        }
+
+        const renderFrame = (index) => {
+            if (images[index] && images[index].complete) {
+                const img = images[index];
+                const hRatio = canvas.width / img.width;
+                const vRatio = canvas.height / img.height;
+                const ratio = Math.max(hRatio, vRatio);
+                
+                const centerShift_x = (canvas.width - img.width * ratio) / 2;
+                const centerShift_y = (canvas.height - img.height * ratio) / 2;
+                
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(img, 0, 0, img.width, img.height,
+                                  centerShift_x, centerShift_y, img.width * ratio, img.height * ratio);
+            }
+        };
+
+        // Smooth scroll interpolation loop
+        function update() {
+            currentFrame += (targetFrame - currentFrame) * 0.1;
+            const index = Math.min(frameCount - 1, Math.max(0, Math.floor(currentFrame)));
+            renderFrame(index);
+            requestAnimationFrame(update);
+        }
+
+        // Scroll event to update target frame
+        window.addEventListener('scroll', () => {
+            // Safer scroll calculation for website builders like GHL
+            const scrollTop = window.scrollY || window.pageYOffset || document.documentElement.scrollTop;
+            
+            // Calculate max scroll based on the document height
+            // We check multiple height sources as a fallback in case GHL modifies document structures
+            const wrapperHeight = document.getElementById('ghl-scroll-wrapper') ? document.getElementById('ghl-scroll-wrapper').scrollHeight : 0;
+            const docHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, wrapperHeight);
+            const maxScrollTop = docHeight - window.innerHeight;
+            
+            // Map the entire height of the page to the 300 frames of animation
+            if (maxScrollTop > 0) {
+                let scrollFraction = scrollTop / maxScrollTop;
+                scrollFraction = Math.max(0, Math.min(1, scrollFraction)); // Clamp between 0 and 1
+                targetFrame = scrollFraction * (frameCount - 1);
+            }
+        }, { passive: true });
+
+        update();
+    </script>
+</body>
+</html>
